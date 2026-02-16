@@ -2,6 +2,7 @@
 using Unity.VisualScripting;
 using UnityEngine;
 using System;
+using System.Runtime.InteropServices;
 
 
 
@@ -86,4 +87,80 @@ public class GameManager : MonoBehaviour
         return animalsShape;
     }
 
+    #region WebGL Bridge
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+    [DllImport("__Internal")]
+    private static extern void RequestAchievementsFromWebsite();
+
+    [DllImport("__Internal")]
+    private static extern void RequestScoreFromWebsite();
+
+    [DllImport("__Internal")]
+    private static extern void PostScoreToWebsite(int score);
+#endif
+
+    public void GetAchievements()
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        RequestAchievementsFromWebsite();
+#endif
+    }
+
+    public void OnAchievementsReceived(string jsonData)
+    {
+        var data = JsonUtility.FromJson<AchievementsResponse>(jsonData);
+        foreach (var a in data.achievements)
+            Debug.Log($"{a.name}: {a.unlocked}");
+    }
+
+    public void GetScore()
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        RequestScoreFromWebsite();
+#endif
+    }
+
+    public void PostScore(int score)
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        PostScoreToWebsite(score);
+#endif
+    }
+
+    // Called by website via SendMessage
+    public void OnScoreReceived(string jsonData)
+    {
+        var data = JsonUtility.FromJson<ScoreResponse>(jsonData);
+        ScoreManager.instance.SetBestScoreFromWeb(data.bestScore);
+    }
+
+    // Called by website via SendMessage
+    public void OnScorePosted(string jsonData)
+    {
+        var data = JsonUtility.FromJson<ScoreResponse>(jsonData);
+        ScoreManager.instance.SetBestScoreFromWeb(data.bestScore);
+    }
+
+    #endregion
+}
+
+[System.Serializable]
+public class Achievement
+{
+    public string id;
+    public string name;
+    public bool unlocked;
+}
+
+[System.Serializable]
+public class AchievementsResponse
+{
+    public Achievement[] achievements;
+}
+
+[System.Serializable]
+public class ScoreResponse
+{
+    public int bestScore;
 }

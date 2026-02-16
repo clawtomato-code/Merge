@@ -45,6 +45,7 @@ public class ScoreManager : MonoBehaviour
         LoadData();
         UpdateTextScore();
         UpdateTextBestScore();
+        GameManager.instance.GetScore();
     }
 
     // Update is called once per frame
@@ -102,12 +103,23 @@ public class ScoreManager : MonoBehaviour
         {
             bestScore = score;
             SaveData();
+            GameManager.instance.PostScore(score);
             AudioManager.instance.PlayNewHighScoreSound();
         }
         else
         {
             AudioManager.instance.PlayGameOverSound();
         }
+    }
+
+    public void SetBestScoreFromWeb(int webBestScore)
+    {
+        if (webBestScore > bestScore)
+        {
+            bestScore = webBestScore;
+            SaveData();
+        }
+        UpdateTextBestScore();
     }
 
     public int GetScore()

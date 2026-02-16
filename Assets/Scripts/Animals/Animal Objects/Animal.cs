@@ -196,7 +196,9 @@ public class Animal : MonoBehaviour
     {
         if (ghostAnimal)
         {
-            gameObject.layer = LayerMask.NameToLayer("GhostAnimal");
+            int ghostLayer = LayerMask.NameToLayer("GhostAnimal");
+            if (ghostLayer >= 0)
+                gameObject.layer = ghostLayer;
             rigidBody.bodyType = RigidbodyType2D.Kinematic;
         }
         storedVelocity = rigidBody.linearVelocity;

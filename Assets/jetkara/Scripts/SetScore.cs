@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Runtime.InteropServices;
-using Playgama;
-using Playgama.Modules.Storage;
-using UnityEngine;
+﻿using UnityEngine;
 
 public class SetScore : MonoBehaviour
 {
@@ -14,38 +9,32 @@ public class SetScore : MonoBehaviour
 
     private void Start()
     {
-        Bridge.storage.IsAvailable(StorageType.PlatformInternal);
-        Bridge.storage.IsSupported(StorageType.PlatformInternal);
-        
+        Debug.Log($"[SetScore] Start, current score: {CandyCoded.HapticFeedback.GameManager.score}");
         scoreLabel.text = CandyCoded.HapticFeedback.GameManager.score.ToString();
 
-#if UNITY_WEBGL && !UNITY_EDITOR
+        // Request best score from website via bridge
+        CandyCoded.HapticFeedback.GameManager.Instance.GetScore();
 
-        UpdateBestScoreFromWeb(JS_LoadProgress());
-#else
-        UpdateBestScoreFromWeb(0);
-#endif
-
-
-        if (CandyCoded.HapticFeedback.GameManager.score > 0 && CandyCoded.HapticFeedback.GameManager.score > localBestScore)
+        int currentScore = CandyCoded.HapticFeedback.GameManager.score;
+        if (currentScore > 0)
         {
-            localBestScore = CandyCoded.HapticFeedback.GameManager.score;
+            Debug.Log($"[SetScore] Posting score to web: {currentScore}");
+            CandyCoded.HapticFeedback.GameManager.Instance.PostScore(currentScore);
 
-#if UNITY_WEBGL && !UNITY_EDITOR
-            JS_SaveProgress(localBestScore);
-#endif
+            if (currentScore > localBestScore)
+            {
+                localBestScore = currentScore;
+                Debug.Log($"[SetScore] New best score: {localBestScore}");
+                bestScoreLabel.text = localBestScore.ToString();
+            }
         }
 
         CandyCoded.HapticFeedback.GameManager.score = 0;
     }
 
-#if UNITY_WEBGL && !UNITY_EDITOR
-    [DllImport("__Internal")] private static extern int JS_LoadProgress();
-    [DllImport("__Internal")] private static extern void JS_SaveProgress(int record);
-#endif
-    
     public void UpdateBestScoreFromWeb(int score)
     {
+        Debug.Log($"[SetScore] UpdateBestScoreFromWeb: {score}");
         localBestScore = score;
         bestScoreLabel.text = score.ToString();
     }
